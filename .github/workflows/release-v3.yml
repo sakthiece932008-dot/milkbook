@@ -1,0 +1,22 @@
+name: Publish Milkbook 3.0
+on:
+  push:
+    branches: [main]
+    paths: [RELEASE-v3.md]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node build.mjs
+          cp index.html Milkbook.html
+          git archive -o Milkbook-source.zip HEAD
+          gh release create v3.0.0 Milkbook.html Milkbook-source.zip --target "$GITHUB_SHA" --title "Milkbook 3.0" --notes-file RELEASE-v3.md
