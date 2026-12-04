@@ -264,12 +264,12 @@ function phoneEditor(id){
 }
 
 function form(type,r={}){const milk=type==='Milk',shift=r.shift||(new Date().getHours()<12?'Morning':'Evening');return '<form data-type="'+type+'" data-id="'+(r.id||'')+'"><div class="'+(milk?'row':'')+'">'+field('Date',dateIn('date',r.date||localDate()).replace('<input','<input max="'+localDate()+'"'))+(milk?'<div><label>Session<span class="segments">'+['Morning','Evening'].map(s=>'<button type="button" aria-pressed="'+(shift===s)+'" class="'+(shift===s?'active':'')+'" data-shift="'+s+'">'+(s==='Morning'?'☼ ':'☾ ')+s+'</button>').join('')+'</span></label><input type="hidden" name="shift" value="'+shift+'"></div>':'')+'</div><div class="split"><label style="margin:0">Customer</label>'+(!r.id?'<button type="button" class="plain" data-add>＋ Add customer</button>':'')+'</div>'+select('customer',opts(r.customer)).replace('<select','<select aria-label="Customer" style="margin-bottom:16px"')+'<div class="'+(milk?'row':'')+'">'+(milk?field('Milk quantity',select('quantity',Array.from({length:80},(_,i)=>{const n=(i+1)/4;return '<option value="'+n+'" '+(n===(r.quantity||1)?'selected':'')+'>'+qty(n)+'</option>'}).join(''))):'')+field(milk?'Delivery amount (₹, editable)':'Payment received (₹)','<input type="number" required min=".01" max="99999999" step=".01" name="amount" placeholder="0.00" value="'+(r.amount?r.amount/100:milk?deliveryTotal(1):'')+'">')+'</div><button class="btn wide '+(milk?'':'secondary')+'">'+(r.id?'Save changes':milk?'Save milk entry':'Record payment')+'</button></form>'}
-function table(rs,edit=false){return rs.length?'<div class="tablewrap"><table><thead><tr>'+['Date','Customer','Entry','Quantity','Amount',...(edit?['Action']:[])].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rs.map(r=>'<tr><td>'+display(r.date)+'</td><td>'+esc(label(db.customers.find(c=>c.id===r.customer)))+'</td><td>'+(r.shift||r.type)+'</td><td>'+(r.quantity?qty(r.quantity):'—')+'</td><td>'+money(r.amount)+'</td>'+(edit?'<td><button class="plain" data-edit="'+r.id+'">Edit</button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">No entries for this selection.</div>'}
+function table(rs,edit=false){return rs.length?'<div class="tablewrap"><table><thead><tr>'+['Date','Customer','Entry','Quantity','Amount',...(edit?['Action']:[])].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rs.map(r=>'<tr data-entry-id="'+esc(r.id)+'" title="Right-click, double-click or hold to delete this entry"><td>'+display(r.date)+'</td><td>'+esc(label(db.customers.find(c=>c.id===r.customer)))+'</td><td>'+(r.shift||r.type)+'</td><td>'+(r.quantity?qty(r.quantity):'—')+'</td><td>'+money(r.amount)+'</td>'+(edit?'<td><button class="plain" data-edit="'+r.id+'">Edit</button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">No entries for this selection.</div>'}
 const metric=(title,value)=>'<div class="metric"><span class="muted">'+title+'</span><strong>'+value+'</strong></div>',balanceLabel=n=>n<0?'Excess amount':n===0?'Settled':'Pending';
 function activeRecords(){const ids=new Set(db.customers.filter(c=>!c.removed).map(c=>c.id));return db.records.filter(r=>ids.has(r.customer))}
 function render(){const brand=settings();$('companyName').textContent=brand.company||'Milkbook';$('farmLogo').src=brand.logo||document.querySelector('link[rel=icon]').href;document.title=(brand.company||'Milkbook')+' · Dairy ledger';if(!db.customers.some(c=>c.id===historyId&&!c.removed))historyId='';if(!db.customers.some(c=>c.id===billCustomer&&!c.removed))billCustomer='';const rs=ordered(activeRecords()),app=$('app');$('title').textContent=pages[page];$('subtitle').textContent=subs[page];$('today').textContent=display(localDate());if(page===0){app.innerHTML='<div class="grid"><div class="card">'+head('♧','Milk delivery')+form('Milk')+'</div><div class="card">'+head('₹','Customer payment')+form('Payment')+'</div></div><div class="card"><div class="split"><h2>Today’s entries</h2><span class="muted">'+display(localDate())+'</span></div>'+table(rs.filter(r=>r.date===localDate()).reverse())+'</div>';return}
 let content='';if(page===1){content='<div class="split"><h2>Customer list</h2><button class="btn" data-add>Add customer</button></div>'+db.customers.filter(c=>!c.removed).map(c=>'<div class="split" style="border-bottom:1px solid #dae3dc;padding:14px 0"><span data-customer-name="'+c.id+'" title="Double-click, right-click or hold for permanent deletion">'+esc(label(c))+'</span><div><button class="plain" data-phone="'+c.id+'">Edit customer</button><button class="plain" data-remove="'+c.id+'">Delete customer</button></div></div>').join('')+(db.customers.some(c=>!c.removed)?'':'<p class="empty">Add your first customer to start recording milk.</p>')}
-if(page===2||page===3){content=field('Entry date',dateIn('day',day)) +table(rs.filter(r=>r.date===day).reverse(),page===2)}
+if(page===2||page===3){content=field('Entry date',dateIn('day',day)) + (page===2?'<p class="muted">Select Edit to change an entry. To delete one, hold its row on mobile or right-click or double-click it on a computer.</p>':'') +table(rs.filter(r=>r.date===day).reverse(),page===2)}
 if(page===4){const records=rs.filter(r=>r.customer===historyId),b=bal(records);content=field('Customer',select('history',opts(historyId,true)))+(historyId?'<div class="totals">'+metric('Milk charges',money(sum(records,'Milk')))+metric('Payments',money(sum(records,'Payment')))+metric(balanceLabel(b),money(Math.abs(b)))+'</div>'+monthHistory(records)+table(records):'')}
 if(page===5){content='<div class="row">'+field('Customer',select('billCustomer',opts(billCustomer,true)))+field('Bill language',select('language','<option value="en">English</option><option value="ta" '+(language==='ta'?'selected':'')+'>Tamil · தமிழ்</option>'))+field('From date',dateIn('from',from))+field('To date',dateIn('to',to))+'</div>';if(from&&to&&from<=to)content+='<div style="margin:4px 0 20px"><button class="btn secondary" id="downloadAll">Calculate whole bill</button><p class="muted">Four bills per A4 front. With a payment QR, print double-sided at actual size and flip on the long edge.</p></div>';if(billCustomer&&from&&to&&from<=to){const b=statement();const c=db.customers.find(c=>c.id===billCustomer),v=settings();content+='<div class="bill-preview"><div class="heading"><img width="74" alt="" src="'+$('farmLogo').src+'"><div><h2>'+esc(v.company||'Milkbook')+'</h2><div class="muted" style="font-size:14px">'+esc([v.phone1,v.phone2].filter(Boolean).join(' · '))+'</div><div>Customer: '+esc(c.name)+'</div>'+(c.phone?'<div>Phone: '+esc(c.phone)+'</div>':'')+'<div>Billing period: '+display(from)+' — '+display(to)+'</div><div>Generated on: '+display(localDate())+'</div></div>'+(v.qr?'<img style="width:clamp(64px,16vw,140px);margin-left:auto" alt="UPI payment QR" src="'+esc(v.qr)+'">':'')+'</div>'+billBreakdown(b)+'</div><button class="btn" id="download">Download PDF</button>'}else if(from>to)content+='<p>Choose an end date on or after the start date.</p>'}
 if(page===6)content=settingsForm();app.innerHTML='<div class="card">'+content+'</div>'}
@@ -332,11 +332,11 @@ function billTables(b,lang){
 }
 function billBreakdown(b){
  const t=(en,ta)=>language==='ta'?ta:en;
- return printBillRows(b,t).map(rows=>'<div class="tablewrap"><table>'+rows.map(r=>{
-  if(r.cells.length===1)return '<tr><th colspan="12">'+esc(r.cells[0])+'</th></tr>';
-  const tag=r.bold?'th':'td',span=r.cells.length===2?5:r.cells.length===4?3:1;
-  return '<tr>'+r.cells.map(v=>'<'+tag+' colspan="'+span+'">'+esc(v)+'</'+tag+'>').join('')+'</tr>';
- }).join('')+'</table></div>').join('');
+ return printBillRows(b,t).map(rows=>'<div class="tablewrap"><div style="min-width:540px">'+rows.map(r=>{
+  if(r.bar)return '<hr style="border:0;border-top:4px solid #222;margin:8px 0">';
+  const cells=r.cells.map((v,i)=>r.widths[i]<=24?'<span style="'+'background:linear-gradient(to right,transparent 16%,#222 16% 33%,transparent 33% 67%,#222 67% 84%,transparent 84%)'+'"></span>':'<span style="border:1px solid #343434;padding:2px;overflow-wrap:anywhere">'+esc(v)+'</span>').join('');
+  return '<div style="display:grid;grid-template-columns:'+r.widths.map(w=>(w/1140*100)+'%').join(' ')+';font-weight:'+(r.bold?'700':'400')+'">'+cells+'</div>';
+ }).join('')+'</div></div>').join('');
 }
 $('menu').innerHTML=pages.map((s,i)=>'<button data-page="'+i+'">'+s+'</button>').join('');
 $('toggle').onclick=()=>{$('menu').hidden=!$('menu').hidden;$('toggle').setAttribute('aria-expanded',String(!$('menu').hidden))};
@@ -405,7 +405,39 @@ function suggestQuantity(form){
  quantity.value=String(past[0]?.quantity||1);
  amount.value=deliveryTotal(quantity.value);
 }
-function permanentGesture(e){
+function entryRemoval(row){
+ const record=db.records.find(item=>item.id===row.dataset.entryId);
+ if(!record||document.querySelector('dialog.entry-removal[open]'))return;
+ const dialog=document.createElement('dialog');
+ dialog.className='entry-removal';
+ dialog.setAttribute('aria-label','Delete entry');
+ const detail=[name(record.customer),display(record.date),record.shift||record.type,money(record.amount)].join(' · ');
+ dialog.innerHTML='<h2>Delete '+esc(record.type.toLowerCase())+' entry?</h2><p>'+esc(detail)+'</p><button class="plain" type="button" autofocus>Cancel</button> <button class="btn danger" type="button">Delete entry</button>';
+ const [cancel,remove]=dialog.querySelectorAll('button');
+ cancel.onclick=()=>dialog.close();
+ remove.onclick=async()=>{
+  remove.disabled=true;
+  const saved=await save(state=>{
+   const index=state.records.findIndex(item=>item.id===record.id);
+   if(index<0){note('This entry was already deleted.');return false}
+   if(JSON.stringify(state.records[index])!==JSON.stringify(record)){note('This entry changed. Review it before deleting.');return false}
+   state.records.splice(index,1);
+  });
+  dialog.close();
+  if(saved){if($('dlg').open)$('dlg').close();render();note('Entry deleted')}
+ };
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+}
+function ledgerGesture(e){
+ const row=e.target.closest('[data-entry-id]');
+ if(row){
+  if(e.type==='dblclick'&&e.target.closest('button'))return;
+  e.preventDefault();
+  entryRemoval(row);
+  return;
+ }
  const name=e.target.closest('[data-customer-name]');
  if(!name)return;
  e.preventDefault();
@@ -413,14 +445,14 @@ function permanentGesture(e){
  if($('dlg').open)$('dlg').close();
  confirmRemoval(name.dataset.customerName,1,true);
 }
-document.addEventListener('dblclick',permanentGesture);
-document.addEventListener('contextmenu',permanentGesture);
+document.addEventListener('dblclick',ledgerGesture);
+document.addEventListener('contextmenu',ledgerGesture);
 let heldName;
 function releaseName(){if(heldName)clearTimeout(heldName.timer);heldName=null}
 document.addEventListener('pointerdown',e=>{
  releaseName();
- if(e.pointerType!=='touch'||!e.target.closest('[data-customer-name]'))return;
- heldName={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{releaseName();permanentGesture(e)},650)};
+ if(e.pointerType!=='touch'||!e.target.closest('[data-customer-name],[data-entry-id]'))return;
+ heldName={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{releaseName();ledgerGesture(e)},650)};
 });
 document.addEventListener('pointermove',e=>{if(heldName&&Math.hypot(e.clientX-heldName.x,e.clientY-heldName.y)>8)releaseName()});
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,releaseName);
@@ -481,7 +513,7 @@ function printBillRows(b,t){
  const row=(cells,widths,bold=false)=>({cells,widths,bold});
  const section=(title)=>row([title],[1140],true);
  const half=[160,95,104,95,104],full=[...half,24,...half];
- const side=[700,235],value=(n)=>billAmount(Math.abs(n));
+ const side=[535,205],value=(n)=>billAmount(Math.abs(n));
  const status=n=>n<0?t('Excess','எக்ஸஸ்'):n>0?t('Due','பாக்கி'):t('Settled','செலுத்தப்பட்டது');
  const blocks=[];
  function block(title,header,lines){blocks.push({title:section(title),header,lines})}
@@ -492,20 +524,39 @@ function printBillRows(b,t){
  }
  deliveries.push(row([t('Morning total','காலை மொத்தம்'),d.totals[2],t('Evening total','மாலை மொத்தம்'),d.totals[4]],[360,210,360,210],true));
  block(t('Milk deliveries','பால் விநியோகம்'),row([...d.dh,'',...d.dh],full,true),deliveries);
+ const previousMonthEnd=new Date(from+'T12:00:00');
+ previousMonthEnd.setDate(0);
+ const month=previousMonthEnd.getFullYear()+'-'+String(previousMonthEnd.getMonth()+1).padStart(2,'0');
+ const monthCharges=sum(b.earlier.filter(r=>r.date.slice(0,7)===month),'Milk');
+ const beforeStart=sum(b.earlier.filter(r=>r.date.slice(0,7)>month),'Milk');
+ const carry=b.open-monthCharges-beforeStart;
  const lines=[];
  const moneyRow=(label,n,bold=false)=>lines.push(row([label,value(n)],side,bold));
- for(const item of d.openingItems)moneyRow(monthName(item.month,language)+' '+status(item.net),item.net);
+ moneyRow(carry<0?t('Previous excess','முந்தைய எக்ஸஸ்'):t('Previous due','முந்தைய பாக்கி'),carry);
+ moneyRow(monthName(month,language)+' '+t('milk charges','பால் கட்டணம்'),monthCharges);
+ if(beforeStart)moneyRow(t('Milk before start date','தொடக்க தேதிக்கு முன் பால் கட்டணம்'),beforeStart);
  const openingLabel=b.open<0?t('Total excess','மொத்த எக்ஸஸ்'):t('Total due','மொத்த பாக்கி');
  moneyRow(openingLabel,b.open,true);
- lines.push(row(d.ph,side,true));
- for(const receipt of d.payments)lines.push(row(receipt,side));
- moneyRow(t('Total received','மொத்த வரவு'),b.paid,true);
- moneyRow(status(b.open-b.paid),b.open-b.paid,true);
- block(t('Payment summary','பணம் செலுத்திய விவரம்'),null,lines);
+ const paired=d.payments.length>=8;
+ const payWidths=paired?[224,148,16,224,148]:[224,148];
+ const payHeader=row(paired?[...d.ph,'',...d.ph]:d.ph,payWidths,true);
+ const receipts=[];
+ for(let off=0;off<d.payments.length;off+=24){
+  const batch=d.payments.slice(off,off+24),count=paired?Math.ceil(batch.length/2):batch.length;
+  for(let n=0;n<count;n++)receipts.push(row(paired?[...batch[n],'',...(batch[n+count]||['',''])]:batch[n],payWidths));
+ }
+ const bar={bar:true,cells:[],widths:[]};
+ blocks.push({title:bar,header:null,lines});
+ blocks.push({title:payHeader,header:null,lines:receipts});
+ const totals=[row([openingLabel,value(b.open)],side,true),
+  row([t('Total received','மொத்த வரவு'),value(b.paid)],side,true),
+  row([status(b.open-b.paid),value(b.open-b.paid)],side,true)];
+ if(!receipts.length)blocks.at(-1).lines.push(row(['—','—'],payWidths));
+ blocks.push({title:totals[0],header:null,lines:totals.slice(1),keep:true});
  const result=[];let page=[];
  const flush=()=>{if(page.length)result.push(page);page=[]};
  for(const group of blocks){
-  if(39-page.length<(group.header?3:2))flush();
+  if(39-page.length<(group.keep?3:group.header?3:2))flush();
   page.push(group.title);if(group.header)page.push(group.header);
   for(const line of group.lines){
    if(page.length===39){flush();page.push(group.title);if(group.header)page.push(group.header)}
@@ -563,9 +614,10 @@ function billSheetWriter(pages,images,all){
     words(display(from)+' — '+display(to),650,250,34,540);words(t('Issued','பில் தேதி')+' · '+display(localDate()),650,295,29,540);
     const height=Math.min(45,Math.floor(1340/rows.length));let y=323;
     for(const r of rows){
+     if(r.bar){ctx.fillStyle='#111';ctx.fillRect(50,y+Math.floor(height/2)-3,1140,6);y+=height;continue}
      let x=50;
-     r.cells.forEach((val,j)=>{const w=r.widths[j];if(w>24){ctx.strokeStyle='#aaa';ctx.strokeRect(x,y,w,height);
-      const numeric=/^[\d,.]+$/.test(val);words(val,numeric?x+w-5:x+5,y+Math.round(height*.72),Math.min(32,height-8),w-10,r.bold,numeric?'right':'left')}x+=w});
+     r.cells.forEach((val,j)=>{const w=r.widths[j];if(w>24){ctx.strokeStyle='#343434';ctx.lineWidth=2.5;ctx.strokeRect(x,y,w,height);
+      const numeric=/^[\d,.]+$/.test(val);words(val,numeric?x+w-5:x+5,y+Math.round(height*.72),Math.min(32,height-8),w-10,r.bold,numeric?'right':'left')}else{ctx.fillStyle='#222';for(const fraction of [.25,.75])ctx.fillRect(x+w*fraction-1.5,y,3,height)}x+=w});
      y+=height;
     }
     if(chunks.length>1)words((i+1)+' / '+chunks.length,1190,1706,28,180,false,'right');
