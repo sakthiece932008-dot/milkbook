@@ -1,0 +1,21 @@
+name: Publish Milkbook Version 2
+on:
+  push:
+    branches: [main]
+    paths: [RELEASE-v2.md]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          node build.mjs
+          cp index.html Milkbook.html
+          gh release create v2.0.0 Milkbook.html --target "$GITHUB_SHA" --title "Milkbook Version 2" --notes-file RELEASE-v2.md
