@@ -14,6 +14,11 @@ public class MilkbookActivity extends Activity {
  private File pending;
  private OutputStream writing;
  private volatile boolean picking;
+ @Override public void onBackPressed(){
+  web.evaluateJavascript("typeof handleAndroidBack === 'function' && handleAndroidBack()", handled -> {
+   if (!"true".equals(handled)) super.onBackPressed();
+  });
+ }
  public void onCreate(Bundle saved){
   super.onCreate(saved);
   pending=new File(getCacheDir(),"bill-export.pdf");
